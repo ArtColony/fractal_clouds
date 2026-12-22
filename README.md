@@ -31,6 +31,7 @@ display faces.
 |---|---|
 | `gallery/*.ps` | Finished and in-progress pieces, one file each |
 | `gallery/previews/` | Chosen renders, committed by hand |
+| `cards/` | Holiday cards: self-contained pieces, each with its print-size PNG beside it |
 | `lib/*.ps` | Reusable procedures; load with `(lib/name.ps) run` from the repo root |
 | `lib/fc_landscape.ps` | The whole landscape scene (sky, clouds, terrain, erosion, forest) behind one `fc-pixel`; a piece's starting point |
 | `lib/fc_presets.ps` | Named presets (time of day, weather, terrain, season) and scene files: groups of settings that a piece loads before the library |

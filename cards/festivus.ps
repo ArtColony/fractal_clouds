@@ -1,0 +1,249 @@
+%!PS-Adobe-3.0
+%%BoundingBox: 0 0 360 504
+%%Title: Happy Festivus (5x7 card)
+% A ray-traced aluminum pole that doubles as the I in FESTIVUS. No tinsel.
+% One analytic ray tracer, no libraries: a cylinder, a domed base, a glossy
+% checkered floor, and a room behind the viewer that only the metal sees.
+%   DPI=300 PSCAT_ARGS="--bands 8" scripts/render.sh -D SS=6 cards/festivus.ps
+% Options: SS (SS x SS rays a pixel), DPI (scripts/render.sh), Text (false: no type)
+/SS where { pop } { /SS 2 def } ifelse
+/Text where { pop } { /Text true def } ifelse
+/PW 360 def /PH 504 def
+
+% ---- one traced pixel per device pixel
+/ppt 72 0 matrix defaultmatrix dtransform dup mul exch dup mul add sqrt 72 div def
+/W PW ppt mul round cvi def  /H PH ppt mul round cvi def
+/blo -1e9 def /bhi 1e9 def
+/BandBBox where { pop /blo BandBBox 1 get 2 sub def /bhi BandBBox 3 get 2 add def } if
+% Rows [lo hi] (points): trace only this strip, to patch a finished render
+/Rows where { pop /blo blo Rows 0 get 2 copy lt { exch } if pop def
+  /bhi bhi Rows 1 get 2 copy gt { exch } if pop def } if
+
+% ---- scene (metres; y up, the camera looks along +z)
+/R 0.078 def  /R2 R R mul def  /PoleH 2.42 def
+/BA 0.36 def /BB 0.17 def                       % base: half an ellipsoid
+/iA 1 BA div def /iB 1 BB div def
+/camY 1.15 def /camZ -5 def
+/viewH 3.3 def /viewW viewH PW mul PH div def
+/PoleX 0.512 def /viewY0 -0.47 def              % pole's place across the page; lowest y seen
+/Wx 4.5 def /Zb 3 def /Zf -7 def /Yc 4.6 def    % the room
+/Lx -1.5 def /Ly 5 def /Lz -2.4 def             % ceiling lamp
+
+/rnd { rand 2147483647 div } bind def
+/jit { rnd rnd add 1 sub mul } bind def         % w jit: triangular noise in -w..w
+/clamp01 { dup 0 lt { pop 0 } { dup 1 gt { pop 1 } if } ifelse } bind def
+% x a b sstep: smoothstep from a to b
+/sstep { /sb exch def /sa exch def sa sub sb sa sub div clamp01 dup dup mul exch 2 mul 3 exch sub mul } bind def
+% x lo hi feather box: soft-edged 1 inside lo..hi
+/box { /bf exch def /bh exch def /bl exch def /bx exch def
+  bx bl bf sub bl bf add sstep  1 bx bh bf sub bh bf add sstep sub mul } bind def
+% r g b k emit: add k * throughput * colour
+/emit { /ek exch def Tb mul ek mul Ab add /Ab exch def
+  Tg mul ek mul Ag add /Ag exch def  Tr mul ek mul Ar add /Ar exch def } bind def
+
+% nearest pole or base hit along o + t d; leaves t and id (0 none, 1 pole, 2 base)
+/metal {
+  /t 1e9 def /id 0 def
+  /qa dx dx mul dz dz mul add def
+  /qb ox dx mul oz dz mul add def
+  qb 0 lt {
+    /qd qb qb mul qa ox ox mul oz oz mul add R2 sub mul sub def
+    qd 0 gt {
+      /tt qb neg qd sqrt sub qa div def
+      /yy oy tt dy mul add def
+      tt 1e-5 gt yy 0 ge and yy PoleH le and { /t tt def /id 1 def } if
+    } if
+  } if
+  /ex ox iA mul def /ey oy iB mul def /ez oz iA mul def
+  /fx dx iA mul def /fy dy iB mul def /fz dz iA mul def
+  /qb ex fx mul ey fy mul add ez fz mul add def
+  qb 0 lt {
+    /qa fx fx mul fy fy mul add fz fz mul add def
+    /qd qb qb mul qa ex ex mul ey ey mul add ez ez mul add 1 sub mul sub def
+    qd 0 gt {
+      /tt qb neg qd sqrt sub qa div def
+      tt 1e-5 gt tt t lt and oy tt dy mul add 0 ge and { /t tt def /id 2 def } if
+    } if
+  } if
+} bind def
+
+/wall {                                         % the back wall, at px py
+  /gx px 0.1 add 2.3 div def /gy py 2.35 sub 2.1 div def
+  /pool gx gx mul gy gy mul add neg 2.718281828 exch exp def
+  py 0.2 lt
+  { 0.020 0.030 0.030 1 emit
+    0.5 0.45 0.35 py 0.17 0.2 0.008 box 0.25 mul pool 0.3 add mul emit }
+  { 0.006 0.022 0.027 1 emit
+    0.050 0.165 0.160 pool emit
+    0.30 0.22 0.10 pool pool mul pool mul 0.30 mul emit } ifelse
+} bind def
+
+/window {                                       % left: a tall snowlit window
+  /m pz -3.9 -0.6 0.05 box py 0.5 3.7 0.05 box mul def
+  m 0 gt {
+    /m m 1 pz -2.32 -2.18 0.02 box sub mul 1 py 2.02 2.14 0.02 box sub mul def
+    0.80 0.95 1.15 m py 0.35 mul 1.7 add mul emit } if
+  0.018 0.030 0.034 1 emit
+} bind def
+/lamp {                                         % right: a warm strip of lamplight
+  1.25 0.80 0.42 pz -1.6 -0.5 0.12 box py 0.3 3.3 0.3 box mul 2.3 mul emit
+  0.030 0.026 0.020 1 emit
+} bind def
+/behind {                                       % behind the viewer: a doorway and a fire
+  1.1 0.86 0.60 px 1.1 2.5 0.05 box py 0 2.9 0.05 box mul 1.5 mul emit
+  1.3 0.36 0.10 px -2.9 -1.5 0.12 box py 0.1 1.1 0.15 box mul 2.0 mul emit
+  0.022 0.028 0.030 1 emit
+} bind def
+
+/floor {
+  % checker, turned 45 degrees
+  /u px pz add 1.35 mul 100.5 add def /v px pz sub 1.35 mul 100.5 add def
+  /ck u cvi v cvi add 2 mod def
+  % lamp falloff, then a soft shadow from a jittered point on the lamp
+  /sx dx def /sy dy def /sz dz def
+  /dx Lx 0.3 jit add px sub def /dy Ly def /dz Lz 0.3 jit add pz sub def
+  /ox px def /oy 0 def /oz pz def
+  metal
+  /lit px 0.15 sub dup mul pz 0.3 sub dup mul add 5 div 1 add 1 exch div def
+  id 0 ne { /lit lit 0.13 mul def } if
+  /lit lit 0.05 add def
+  /dx sx def /dy sy neg def /dz sz def
+  % Fresnel: glossier towards the horizon
+  /F 1 dy sub dup mul dup mul 0.62 mul 0.10 add def
+  ck 0 eq { 0.62 0.55 0.43 } { 0.030 0.042 0.045 } ifelse lit 1 F sub mul 1.05 mul emit
+  /Tr Tr F mul def /Tg Tg F mul def /Tb Tb F mul def
+  /oy 1e-4 def
+} bind def
+
+% follow one ray, adding light to Ar Ag Ab
+/trace {
+  /Tr 1 def /Tg 1 def /Tb 1 def
+  6 {
+    metal
+    id 0 ne {
+      /px ox t dx mul add def /py oy t dy mul add def /pz oz t dz mul add def
+      id 1 eq
+      { /nx px R div 0.075 jit add def /ny 0.060 jit def /nz pz R div 0.075 jit add def }
+      { /nx px iA mul iA mul def /ny py iB mul iB mul def /nz pz iA mul iA mul def
+        /l nx nx mul ny ny mul add nz nz mul add sqrt def
+        /nx nx l div 0.012 jit add def /ny ny l div 0.012 jit add def /nz nz l div 0.012 jit add def } ifelse
+      /l nx nx mul ny ny mul add nz nz mul add def
+      % satin sheen from the window side, so it reads as aluminum, not black chrome
+      0.86 0.92 0.98 nx -0.62 mul nz -0.70 mul add ny 0.35 mul add dup 0 lt { pop 0 } if
+      dup mul id 1 eq { 0.34 } { 0.13 } ifelse mul 0.035 add emit
+      /k dx nx mul dy ny mul add dz nz mul add 2 mul l div def
+      /dx dx k nx mul sub def /dy dy k ny mul sub def /dz dz k nz mul sub def
+      /ox px def /oy py def /oz pz def
+      /Tr Tr 0.90 mul def /Tg Tg 0.915 mul def /Tb Tb 0.93 mul def
+    } {
+      % nearest side of the room
+      /t dz 0 gt { Zb } { Zf } ifelse oz sub dz dup 0 eq { pop 1e-9 } if div def /side 0 def
+      dx 0 ne { /tt dx 0 gt { Wx } { Wx neg } ifelse ox sub dx div def tt t lt { /t tt def /side 1 def } if } if
+      dy 0 ne { /tt dy 0 gt { Yc } { 0 } ifelse oy sub dy div def tt t lt { /t tt def /side 2 def } if } if
+      /px ox t dx mul add def /py oy t dy mul add def /pz oz t dz mul add def
+      side 2 eq
+      { dy 0 gt { 0.13 0.14 0.14 1 emit exit } { floor } ifelse }
+      { side 1 eq { dx 0 lt { window } { lamp } ifelse } { dz 0 gt { wall } { behind } ifelse } ifelse
+        exit } ifelse
+    } ifelse
+  } repeat
+} bind def
+
+/tone { 1.6 mul neg 2.718281828 exch exp 1 exch sub 0.4545 exp
+  255 mul rnd add cvi dup 255 gt { pop 255 } if } bind def
+
+/row W 3 mul string def
+/blank W 3 mul string def
+/j 0 def
+/iSS 1 SS div def /iN iSS iSS mul def
+/traceRow {
+  1973 j 7919 mul add srand                     % per row, so bands don't change the grain
+  0 1 W 1 sub {
+    /i exch def
+    /Ar 0 def /Ag 0 def /Ab 0 def
+    0 1 SS 1 sub { /sj exch def
+      0 1 SS 1 sub { /si exch def
+        /dx i si rnd add iSS mul add W div PoleX sub viewW mul def
+        /dy 1 j sj rnd add iSS mul add H div sub viewH mul viewY0 add camY sub def
+        /dz camZ neg def
+        /l dx dx mul dy dy mul add dz dz mul add sqrt def
+        /dx dx l div def /dy dy l div def /dz dz l div def
+        /ox 0 def /oy camY def /oz camZ def
+        trace
+      } for
+    } for
+    /q i 3 mul def
+    row q Ar iN mul tone put
+    row q 1 add Ag iN mul tone put
+    row q 2 add Ab iN mul tone put
+  } for
+} bind def
+gsave
+PW PH scale
+W H 8 [W 0 0 H neg 0 H]
+{ /yt 1 j H div sub PH mul def
+  yt blo ge yt PH H div sub bhi le and { traceRow row } { blank } ifelse
+  /j j 1 add def }
+false 3 colorimage
+grestore
+
+% ---- type: the pole is the I
+Text {
+  /poleX PoleX PW mul def
+  /face /AvantGarde-Demi def
+  /spaced { /tr exch def { /c exch def ( ) dup 0 c put dup show pop tr 0 rmoveto } forall } bind def
+  /spacedw { /tr exch def dup stringwidth pop exch length 1 sub tr mul add } bind def
+  /gap 19 def /track 3 def /size 62 def /base 298 def
+  /big {                                        % dx dy big: both halves of the word
+    /oyy exch def /oxx exch def
+    face findfont size scalefont setfont
+    poleX gap sub (FEST) track spacedw sub oxx add base oyy add moveto (FEST) track spaced
+    poleX gap add oxx add base oyy add moveto (VUS) track spaced } bind def
+  0.02 0.07 0.08 setrgbcolor 1.6 -1.8 big
+  0.96 0.91 0.80 setrgbcolor 0 0 big
+  /left poleX gap sub (FEST) track spacedw sub def
+  /right poleX gap add (VUS) track spacedw add def
+  /AvantGarde-Demi findfont 17 scalefont setfont
+  0.95 0.72 0.36 setrgbcolor
+  left 2 add base 60 add moveto (HAPPY) 8 spaced
+  /Palatino-Italic findfont 17 scalefont setfont
+  0.96 0.91 0.80 setrgbcolor
+  /s (for the rest of us) def
+  poleX gap add 2 add base 27 sub moveto s show
+
+  % ---- the sampler on the wall: the Airing of Grievances
+  /fx0 left def /fw poleX 26 sub left sub def /fy0 167 def /fh 110 def
+  /inset { /in exch def fx0 in add fy0 in add fw in 2 mul sub fh in 2 mul sub } bind def
+  /mid fx0 fw 2 div add def
+  /ctr { /cy exch def dup stringwidth pop 2 div mid exch sub cy moveto show } bind def
+  0.02 0.07 0.08 setrgbcolor fx0 1.8 add fy0 2.2 sub fw fh rectfill
+  0.34 0.20 0.11 setrgbcolor 0 inset rectfill
+  0.62 0.42 0.22 setrgbcolor 0.7 setlinewidth 0.8 inset rectstroke
+  0.20 0.11 0.06 setrgbcolor 4.2 inset rectfill
+  0.93 0.88 0.77 setrgbcolor 5 inset rectfill
+  % linen weave, then a cross-stitched border
+  gsave 5 inset rectclip 0.86 0.80 0.68 setrgbcolor 0.2 setlinewidth
+    fx0 1.2 fx0 fw add { fy0 moveto 0 fh rlineto } for
+    fy0 1.2 fy0 fh add { fx0 exch moveto fw 0 rlineto } for stroke grestore
+  /stitch { /yy exch def /xx exch def
+    xx 0.9 sub yy 0.9 sub moveto 1.8 1.8 rlineto
+    xx 0.9 sub yy 0.9 add moveto 1.8 -1.8 rlineto stroke } bind def
+  0.70 0.16 0.12 setrgbcolor 0.55 setlinewidth
+  /bw fw 18 sub def /bh fh 18 sub def
+  0 1 40 { 40 div bw mul fx0 9 add add dup fy0 9 add stitch fy0 fh add 9 sub stitch } for
+  1 1 25 { 26 div bh mul fy0 9 add add dup fx0 9 add exch stitch fx0 fw add 9 sub exch stitch } for
+  /Bookman-Demi findfont 10 scalefont setfont
+  0.10 0.27 0.28 setrgbcolor
+  (I got a lot of) fy0 88 add ctr
+  (problems with) fy0 77 add ctr
+  (you people!) fy0 66 add ctr
+  0.70 0.16 0.12 setrgbcolor
+  /Bookman-DemiItalic findfont 10 scalefont setfont
+  (And now you're) fy0 50.5 add ctr
+  (gonna hear) fy0 39.5 add ctr
+  (about it!) fy0 28.5 add ctr
+  /AvantGarde-Demi findfont 4.6 scalefont setfont
+  0.10 0.27 0.28 setrgbcolor
+  (THE AIRING OF GRIEVANCES) fy0 15.5 add ctr
+} if
+showpage
